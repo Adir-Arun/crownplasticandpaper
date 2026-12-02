@@ -677,12 +677,23 @@ def kings_food_film_photos():
     print("king's food film photos: %d files point at the new photos" % n)
 
 
-_KFF_MENU_RE = re.compile(r'(<li(?: class="[^"]*")?>\s*<a href="([^"]*?)deli-containers/index\.html"([^>]*)>Deli Containers</a>\s*</li>)(?!\s*<li[^>]*>\s*<a href="[^"]*food-film/)')
+# category bar (Best Sellers ... Deli Containers): its items carry WordPress menu-item classes
+_KFF_MENU_RE = re.compile(r'(<li class="[^"]*menu-item-11013[^"]*">\s*<a href="([^"]*?)deli-containers/(?:index\.html)?"([^>]*)>Deli Containers</a>\s*</li>)(?!\s*<li[^>]*>\s*<a href="[^"]*food-film/)')
+# Products dropdown, Miscellaneous column (with the other wraps), desktop and phone
+_KFF_SUB_RE = re.compile(r'<li><a href="([^"]*?)stretch-film/((?:index\.html)?)">Stretch Film</a></li>(?!<li><a href="[^"]*food-film/)')
+_KFF_CARD_RE = re.compile(r'<div class="product-card">\s*<a href="(?:\.\./)*product/stretch-film/(?:index\.html)?">.*?</a>\s*</div>', re.S)
+_KFF_FF_CARD_RE = re.compile(r'<div class="product-card">\s*<a href="(?:\.\./)*product/food-film/(?:index\.html)?">.*?</a>\s*</div>', re.S)
 
 
 def kings_food_film_menu():
-    """Food Film in the top category bar (Best Sellers ... Deli Containers) on every page, desktop and phone."""
+    """Food Film in the top category bar and in the Products dropdown's Miscellaneous column on every
+    page, and a Food Film card after Stretch Film on the Miscellaneous page. Safe to run twice."""
     changed = 0
+    ff_card = None
+    fss = os.path.join(SITE, 'products', 'product_cat-food-service-supplies', 'index.html')
+    if os.path.exists(fss):
+        m = _KFF_FF_CARD_RE.search(open(fss, encoding='utf-8').read())
+        ff_card = m.group(0) if m else None
     for root, _, files in os.walk(SITE):
         for f in files:
             if not f.endswith('.html'):
@@ -692,10 +703,13 @@ def kings_food_film_menu():
                 s = open(p, encoding='utf-8').read()
             except (UnicodeDecodeError, OSError):
                 continue
-            if '>Deli Containers</a>' not in s:
+            if 'Deli Containers</a>' not in s and 'Stretch Film</a>' not in s:
                 continue
             s2 = _KFF_MENU_RE.sub(lambda m: m.group(1) + m.group(1).replace('deli-containers/', 'food-film/').replace(
                 '>Deli Containers<', '>Food Film<').replace('menu-item-11013', 'menu-item-food-film'), s)
+            s2 = _KFF_SUB_RE.sub(lambda m: m.group(0) + '<li><a href="%sfood-film/%s">Food Film</a></li>' % (m.group(1), m.group(2)), s2)
+            if ff_card and os.path.join('product_cat-miscellaneous', 'index.html') in p and not _KFF_FF_CARD_RE.search(s2):
+                s2 = _KFF_CARD_RE.sub(lambda m: m.group(0) + '\n                ' + ff_card, s2, count=1)
             if s2 != s:
                 open(p, 'w', encoding='utf-8').write(s2)
                 changed += 1
@@ -1540,8 +1554,8 @@ def main():
     os.makedirs(photo_dst, exist_ok=True)
     for name in os.listdir(photo_src):
         shutil.copy(os.path.join(photo_src, name), os.path.join(photo_dst, name))
-    kings_food_film_photos()   # King's box photos under new file names
-    print('food film in the category bar: %d pages' % kings_food_film_menu())
+    print('food film in the menus: %d pages' % kings_food_film_menu())
+    kings_food_film_photos()   # King's box photos under new file names (also in the card added above)
     fix_spec_text()   # corrected figures in the snapshot's product pages, before anything reads them
     print('new products: %s' % (', '.join(new_products.add_pages(SITE)) or 'none'))
     seo2.init(SITE)
