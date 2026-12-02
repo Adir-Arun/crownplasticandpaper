@@ -158,6 +158,10 @@ def normalize_ld(s, url):
     return s.replace('</head>', geo.ld(geo.ORG_LD) + '\n</head>', 1)
 
 
+# products sold under another brand than Crown's own (food film: King's, 2026-12-02)
+BRANDS = {'food-film': "King's"}
+
+
 def product_node(n, slug, url):
     p = PRODUCTS.get(slug, {})
     n = dict(n)
@@ -166,7 +170,7 @@ def product_node(n, slug, url):
     n['name'] = p.get('name') or n.get('name')
     n['url'] = ORIGIN + url
     n['sku'] = 'CPP-' + slug.upper()
-    n['brand'] = {'@type': 'Brand', 'name': 'Crown Plastic & Paper'}
+    n['brand'] = {'@type': 'Brand', 'name': BRANDS.get(slug, 'Crown Plastic & Paper')}
     if p.get('img'):
         n['image'] = p['img']
     if p.get('cat'):

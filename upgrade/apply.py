@@ -478,7 +478,10 @@ SPEC_OVERRIDES = [
     ('deli-containers', {'size': '12oz'}, {'ti-x-hi': '9 x 6', 'cases-pallets': '54'}, None),
     ('deli-containers', {'size': '8oz'}, {'ti-x-hi': '9 x 6', 'cases-pallets': '54'}, None),
     ('deli-containers', {'size': '24oz'}, {'ti-x-hi': '9 x 5', 'cases-pallets': '45'}, None),
-    ('food-film', {'size': '18" x 2000\''}, {'ti-x-hi': 'N/A', 'cases-pallets': '252'}, None),
+    # food film is King's brand (2026-12-02): new item numbers, pallet counts and spec sheets
+    ('food-film', {'size': '12" x 2000\''}, {'ti-x-hi': '21 x 17', 'cases-pallets': '357'}, '12-x2000-kings-food-film-kff122000-spec-sheet.pdf'),
+    ('food-film', {'size': '18" x 2000\''}, {'ti-x-hi': '63 x 4', 'cases-pallets': '252'}, '18-x2000-kings-food-film-kff182000-spec-sheet.pdf'),
+    ('food-film', {'size': '24" x 2000\''}, {'ti-x-hi': '62 x 3', 'cases-pallets': '186'}, '24-x2000-kings-food-film-kff242000-spec-sheet.pdf'),
     ('pet-cups', {'size': '32oz'}, {'ti-x-hi': '9 x 3', 'cases-pallets': '27'}, None),
     ('portion-cups', {'size-oz': '1oz', 'color': 'Clear'}, {'ti-x-hi': '15 x 7', 'cases-pallets': '105'}, None),
     ('portion-cups-lids', {'size': '1oz'}, {'ti-x-hi': '15 x 7', 'cases-pallets': '105'}, None),
@@ -560,7 +563,9 @@ VARIANT_FIXES = [
     ('/product/deli-containers/', {'size': '12oz'}, {'ti-x-hi': '9 x 6', 'cases-pallets': '54'}, '12oz'),
     ('/product/deli-containers/', {'size': '8oz'}, {'ti-x-hi': '9 x 6', 'cases-pallets': '54'}, '8oz'),
     ('/product/deli-containers/', {'size': '24oz'}, {'ti-x-hi': '9 x 5', 'cases-pallets': '45'}, '24oz'),
-    ('/product/food-film/', {'size': '18" x 2000\''}, {'ti-x-hi': 'N/A', 'cases-pallets': '252'}, '18&quot;x2000&#039;'),
+    ('/product/food-film/', {'size': '12" x 2000\''}, {'ti-x-hi': '21 x 17', 'cases-pallets': '357'}, '12&quot;x2000&#039;'),
+    ('/product/food-film/', {'size': '18" x 2000\''}, {'ti-x-hi': '63 x 4', 'cases-pallets': '252'}, '18&quot;x2000&#039;'),
+    ('/product/food-film/', {'size': '24" x 2000\''}, {'ti-x-hi': '62 x 3', 'cases-pallets': '186'}, '24&quot;x2000&#039;'),
     ('/product/pet-cups/', {'size': '32oz'}, {'ti-x-hi': '9 x 3', 'cases-pallets': '27'}, '32oz'),
     ('/product/portion-cups/', {'size-oz': '1oz', 'color': 'Clear'}, {'ti-x-hi': '15 x 7', 'cases-pallets': '105'}, '1oz'),
     ('/product/portion-cups-lids/', {'size': '1oz'}, {'ti-x-hi': '15 x 7', 'cases-pallets': '105'}, '1oz'),
@@ -641,7 +646,83 @@ def fix_variant(s, when, changes, size_label):
     return s
 
 
+# Food film is sold under the King's brand (2026-12-02). WordPress still has the old green "Cling Film"
+# box photos, FF item numbers and no brand or temperature rating, so the snapshot is corrected here.
+KINGS_FF = {  # size -> (item #, photo file stem on the page)
+    '12" x 2000\'': ('KFF122000', 'Food_Film_Product-12x2000-1'),
+    '18" x 2000\'': ('KFF182000', 'Food_Film-18x2000-1'),
+    '24" x 2000\'': ('KFF242000', 'Food_Film-24x2000-1'),
+}
+KINGS_FF_ROWS = [('Brand', "King's"), ('Temperature Range', '0°F (-18°C) to 150°F (66°C)')]
+
+
+def kings_food_film_photos():
+    """Put the King's box photos in place of the old box photos, under the same file names (and pixel
+    sizes), so every page and product grid that shows them gets the new box. The roll photo that led
+    the gallery moves into the 12" box slot, so the gallery keeps one roll shot and no duplicate."""
+    src = os.path.join(ASSETS, 'kings-food-film')
+    up = os.path.join(SITE, 'wp-content', 'uploads', '2026', '02')
+    if not os.path.isdir(src) or not os.path.isdir(up):
+        return
+    sizes = ['', '-300x300', '-150x150', '-100x100', '-50x50']
+
+    def put(a, b):
+        if os.path.exists(a):
+            shutil.copy(a, b)
+            if os.path.exists(b + '.webp'):          # the snapshot's WebP twin of the same picture
+                if os.path.exists(a + '.webp'):
+                    shutil.copy(a + '.webp', b + '.webp')
+                else:
+                    os.remove(b + '.webp')           # no stale twin: pages fall back to the PNG/JPG
+    for sz in sizes:      # roll photo -> 12" box slot (before the lead photo is replaced)
+        put(os.path.join(up, 'Food_Film_Product-12x2000-1%s.png' % sz), os.path.join(up, 'Food_Film-12x2000-1%s.png' % sz))
+    for n in (12, 18, 24):
+        stem = 'Food_Film_Product-12x2000-1' if n == 12 else 'Food_Film-%dx2000-1' % n
+        for sz in sizes:
+            put(os.path.join(src, 'Kings-Food-Film-%dx2000%s.png' % (n, sz)), os.path.join(up, '%s%s.png' % (stem, sz)))
+        for sz in ('', '-300x200', '-300x300'):
+            put(os.path.join(src, '%dx2000-kings%s.jpg' % (n, sz)), os.path.join(up, '%dx2000_-Food-Film%s.jpg' % (n, sz)))
+    print("king's food film photos: in place")
+
+
+def kings_food_film_page(s):
+    """Item numbers, per-size photos, brand and temperature rows on /product/food-film/ (the brand in Google's
+    product data is set in seo2.BRANDS)."""
+    def fix_json(m):
+        vs = json.loads(html.unescape(m.group(1)))
+        for v in vs:
+            size = v.get('attributes', {}).get('attribute_size')
+            if size not in KINGS_FF:
+                raise RuntimeError("king's food film: unknown size %r" % size)
+            sku, stem = KINGS_FF[size]
+            v['sku'] = sku
+            if stem != 'Food_Film_Product-12x2000-1':
+                v['image'] = json.loads(json.dumps(v['image']).replace('Food_Film_Product-12x2000-1', stem))
+            sp = [x for x in (v.get('specifications') or []) if x.get('feature') not in dict(KINGS_FF_ROWS)]
+            at = next((i for i, x in enumerate(sp) if x.get('feature') == 'Storage'), len(sp))
+            sp.insert(at, {'feature': KINGS_FF_ROWS[1][0], 'details': KINGS_FF_ROWS[1][1]})
+            sp.insert(0, {'feature': KINGS_FF_ROWS[0][0], 'details': KINGS_FF_ROWS[0][1]})
+            v['specifications'] = sp
+        return 'data-product_variations="%s"' % html.escape(json.dumps(vs).replace('/', '\\/'), quote=True)
+    s, n = re.subn(r'data-product_variations="([^"]*)"', fix_json, s)
+    if n != 1:
+        raise RuntimeError("king's food film: variation data not found")
+
+    def row(feat, val):
+        return '<tr><th class="spec-feature">%s</th><td class="spec-details">%s</td></tr>' % (html.escape(feat), html.escape(val))
+    s, a = re.subn(r'(<tr>\s*<th class="spec-feature">Material</th>)', lambda m: row(*KINGS_FF_ROWS[0]) + m.group(1), s)
+    s, b = re.subn(r'(<tr>\s*<th class="spec-feature">Storage</th>)', lambda m: row(*KINGS_FF_ROWS[1]) + m.group(1), s)
+    if not (a and b):
+        raise RuntimeError("king's food film: spec rows not found (%d %d)" % (a, b))   # brand markup: seo2.BRANDS
+    return s
+
+
 def fix_spec_text():
+    p = os.path.join(SITE, 'product', 'food-film', 'index.html')
+    if os.path.exists(p):
+        s = open(p, encoding='utf-8', errors='ignore').read()
+        open(p, 'w', encoding='utf-8').write(kings_food_film_page(s))
+        print("king's food film: page updated")
     for url, when, changes, label in VARIANT_FIXES:
         p = os.path.join(SITE, url.strip('/'), 'index.html')
         if os.path.exists(p):
@@ -1406,6 +1487,7 @@ def main():
     os.makedirs(photo_dst, exist_ok=True)
     for name in os.listdir(photo_src):
         shutil.copy(os.path.join(photo_src, name), os.path.join(photo_dst, name))
+    kings_food_film_photos()   # King's box photos under the old file names
     fix_spec_text()   # corrected figures in the snapshot's product pages, before anything reads them
     print('new products: %s' % (', '.join(new_products.add_pages(SITE)) or 'none'))
     seo2.init(SITE)
