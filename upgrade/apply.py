@@ -649,40 +649,91 @@ def fix_variant(s, when, changes, size_label):
 # Food film is sold under the King's brand (2026-12-02). WordPress still has the old green "Cling Film"
 # box photos, FF item numbers and no brand or temperature rating, so the snapshot is corrected here.
 KINGS_FF = {  # size -> (item #, photo file stem on the page)
-    '12" x 2000\'': ('KFF122000', 'Food_Film_Product-12x2000-1'),
-    '18" x 2000\'': ('KFF182000', 'Food_Film-18x2000-1'),
-    '24" x 2000\'': ('KFF242000', 'Food_Film-24x2000-1'),
+    '12" x 2000\'': ('KFF122000', 'Kings-Food-Film-12x2000'),
+    '18" x 2000\'': ('KFF182000', 'Kings-Food-Film-18x2000'),
+    '24" x 2000\'': ('KFF242000', 'Kings-Food-Film-24x2000'),
 }
 KINGS_FF_ROWS = [('Brand', "King's"), ('Temperature Range', '0°F (-18°C) to 150°F (66°C)')]
 
 
 def kings_food_film_photos():
-    """Put the King's box photos in place of the old box photos, under the same file names (and pixel
-    sizes), so every page and product grid that shows them gets the new box. The roll photo that led
-    the gallery moves into the 12" box slot, so the gallery keeps one roll shot and no duplicate."""
+    """King's box photos under NEW file names in uploads/2026/12 (photos are cached for a week, so reusing
+    the old names would keep the green box on screen), and every page pointed at them: the 12" box leads
+    the page and the product grids, 18"/24" show when that size is picked. The roll photo that led the
+    gallery moves into the old 12" box slot, so the gallery keeps one roll shot and no duplicate."""
     src = os.path.join(ASSETS, 'kings-food-film')
-    up = os.path.join(SITE, 'wp-content', 'uploads', '2026', '02')
-    if not os.path.isdir(src) or not os.path.isdir(up):
+    up = os.path.join(SITE, 'wp-content', 'uploads')
+    if not os.path.isdir(src) or not os.path.isdir(os.path.join(up, '2026', '02')):
         return
-    sizes = ['', '-300x300', '-150x150', '-100x100', '-50x50']
+    dst = os.path.join(up, '2026', '12')
+    os.makedirs(dst, exist_ok=True)
+    for name in os.listdir(src):
+        shutil.copy(os.path.join(src, name), os.path.join(dst, name))
+    old = os.path.join(up, '2026', '02')
+    for name in os.listdir(old):     # the roll photo, renamed with it
+        if name.startswith('Food_Film_Product-12x2000-1'):
+            shutil.copy(os.path.join(old, name), os.path.join(dst, name.replace('Food_Film_Product-12x2000-1', 'Food-Film-Roll-12x2000')))
+    n = kings_food_film_refs()
+    print("king's food film photos: %d files point at the new photos" % n)
 
-    def put(a, b):
-        if os.path.exists(a):
-            shutil.copy(a, b)
-            if os.path.exists(b + '.webp'):          # the snapshot's WebP twin of the same picture
-                if os.path.exists(a + '.webp'):
-                    shutil.copy(a + '.webp', b + '.webp')
-                else:
-                    os.remove(b + '.webp')           # no stale twin: pages fall back to the PNG/JPG
-    for sz in sizes:      # roll photo -> 12" box slot (before the lead photo is replaced)
-        put(os.path.join(up, 'Food_Film_Product-12x2000-1%s.png' % sz), os.path.join(up, 'Food_Film-12x2000-1%s.png' % sz))
-    for n in (12, 18, 24):
-        stem = 'Food_Film_Product-12x2000-1' if n == 12 else 'Food_Film-%dx2000-1' % n
-        for sz in sizes:
-            put(os.path.join(src, 'Kings-Food-Film-%dx2000%s.png' % (n, sz)), os.path.join(up, '%s%s.png' % (stem, sz)))
-        for sz in ('', '-300x200', '-300x300'):
-            put(os.path.join(src, '%dx2000-kings%s.jpg' % (n, sz)), os.path.join(up, '%dx2000_-Food-Film%s.jpg' % (n, sz)))
-    print("king's food film photos: in place")
+
+_KFF_MENU_RE = re.compile(r'(<li(?: class="[^"]*")?>\s*<a href="([^"]*?)deli-containers/index\.html"([^>]*)>Deli Containers</a>\s*</li>)(?!\s*<li[^>]*>\s*<a href="[^"]*food-film/)')
+
+
+def kings_food_film_menu():
+    """Food Film in the top category bar (Best Sellers ... Deli Containers) on every page, desktop and phone."""
+    changed = 0
+    for root, _, files in os.walk(SITE):
+        for f in files:
+            if not f.endswith('.html'):
+                continue
+            p = os.path.join(root, f)
+            try:
+                s = open(p, encoding='utf-8').read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            if '>Deli Containers</a>' not in s:
+                continue
+            s2 = _KFF_MENU_RE.sub(lambda m: m.group(1) + m.group(1).replace('deli-containers/', 'food-film/').replace(
+                '>Deli Containers<', '>Food Film<').replace('menu-item-11013', 'menu-item-food-film'), s)
+            if s2 != s:
+                open(p, 'w', encoding='utf-8').write(s2)
+                changed += 1
+    return changed
+
+
+_KFF_STEMS = {
+    'Food_Film_Product-12x2000-1': 'Kings-Food-Film-12x2000',
+    'Food_Film-12x2000-1': 'Food-Film-Roll-12x2000',
+    'Food_Film-18x2000-1': 'Kings-Food-Film-18x2000',
+    'Food_Film-24x2000-1': 'Kings-Food-Film-24x2000',
+    '12x2000_-Food-Film': '12x2000-kings',
+    '18x2000_-Food-Film': '18x2000-kings',
+    '24x2000_-Food-Film': '24x2000-kings',
+}
+_KFF_RE = re.compile(r'(uploads(\\?/))2026\2(?:02)\2(%s)(?=[-.])' % '|'.join(re.escape(k) for k in _KFF_STEMS))
+
+
+def kings_food_film_refs():
+    """Point every reference to the old food film photos (src, srcset, data-*, JSON with \\/ slashes) at
+    uploads/2026/12. The new names never match the old ones, so running it twice changes nothing."""
+    changed = 0
+    for root, _, files in os.walk(SITE):
+        for f in files:
+            if not f.endswith(('.html', '.json', '.xml', '.txt', '.js')):
+                continue
+            p = os.path.join(root, f)
+            try:
+                s = open(p, encoding='utf-8').read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            if 'Food' not in s and 'food' not in s:
+                continue
+            s2 = _KFF_RE.sub(lambda m: m.group(1) + '2026' + m.group(2) + '12' + m.group(2) + _KFF_STEMS[m.group(3)], s)
+            if s2 != s:
+                open(p, 'w', encoding='utf-8').write(s2)
+                changed += 1
+    return changed
 
 
 def kings_food_film_page(s):
@@ -696,8 +747,10 @@ def kings_food_film_page(s):
                 raise RuntimeError("king's food film: unknown size %r" % size)
             sku, stem = KINGS_FF[size]
             v['sku'] = sku
-            if stem != 'Food_Film_Product-12x2000-1':
-                v['image'] = json.loads(json.dumps(v['image']).replace('Food_Film_Product-12x2000-1', stem))
+            if stem != 'Kings-Food-Film-12x2000':   # photo refs already moved to the new names
+                v['image'] = json.loads(json.dumps(v['image']).replace('Kings-Food-Film-12x2000', stem))
+                v['variation_gallery_images'] = [g for g in v.get('variation_gallery_images') or []
+                                                 if 'Kings-Food-Film-12x2000' not in json.dumps(g)]
             sp = [x for x in (v.get('specifications') or []) if x.get('feature') not in dict(KINGS_FF_ROWS)]
             at = next((i for i, x in enumerate(sp) if x.get('feature') == 'Storage'), len(sp))
             sp.insert(at, {'feature': KINGS_FF_ROWS[1][0], 'details': KINGS_FF_ROWS[1][1]})
@@ -1487,7 +1540,8 @@ def main():
     os.makedirs(photo_dst, exist_ok=True)
     for name in os.listdir(photo_src):
         shutil.copy(os.path.join(photo_src, name), os.path.join(photo_dst, name))
-    kings_food_film_photos()   # King's box photos under the old file names
+    kings_food_film_photos()   # King's box photos under new file names
+    print('food film in the category bar: %d pages' % kings_food_film_menu())
     fix_spec_text()   # corrected figures in the snapshot's product pages, before anything reads them
     print('new products: %s' % (', '.join(new_products.add_pages(SITE)) or 'none'))
     seo2.init(SITE)
@@ -1753,6 +1807,8 @@ def main():
             open(path, 'w', encoding='utf-8', errors='surrogateescape').write(page)
             va_pages += 1
     print('web analytics: snippet added to %d pages' % va_pages)
+    kings_food_film_refs()   # pages generated after the first pass
+    kings_food_film_menu()
     print('upgraded %d pages, %d stylesheets, %d search entries' % (pages, css, len(uniq)))
     return 0
 
