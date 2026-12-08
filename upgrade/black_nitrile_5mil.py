@@ -114,6 +114,23 @@ def _image(alt):
             'thumb_src': thumb, 'thumb_src_w': 300, 'thumb_src_h': 300, 'src_w': 900, 'src_h': 900}
 
 
+MAIN_PHOTO = '/wp-content/uploads/2026/02/img_ar_Black_Nitrile_Gloves_main'   # the pair of black gloves that leads the page
+
+
+def _gallery_item(stem, w, h, image_id, title):
+    """One slide in the variation gallery plugin's format (without it, picking a 5 mil option empties the gallery)."""
+    full, thumb = stem + '.png', stem + '-300x300.png'
+    return {'image_id': image_id, 'title': title, 'caption': '', 'url': full, 'alt': title,
+            'full_src': full, 'full_src_w': str(w), 'full_src_h': str(h), 'full_class': 'attachment-full size-full',
+            'gallery_thumbnail_src': thumb, 'gallery_thumbnail_src_w': '300', 'gallery_thumbnail_src_h': '300',
+            'gallery_thumbnail_class': 'attachment-300x300 size-300x300',
+            'archive_src': thumb, 'archive_src_w': '300', 'archive_src_h': '300',
+            'archive_class': 'attachment-woocommerce_thumbnail size-woocommerce_thumbnail',
+            'src': full, 'class': 'wp-post-image wvg-post-image attachment-woocommerce_single size-woocommerce_single ',
+            'src_w': str(w), 'src_h': str(h), 'srcset': '%s %dw, %s 300w' % (full, w, thumb),
+            'sizes': '(max-width: %dpx) 100vw, %dpx' % (w, w), 'extra_params': ''}
+
+
 def _variations(s):
     def fix_json(m):
         vs = json.loads(html.unescape(m.group(1)))
@@ -127,7 +144,9 @@ def _variations(s):
                                'attribute_pack-configuration': pack, 'attribute_ti-x-hi': ASK, 'attribute_cases-pallets': ASK}
             v.update({'sku': '', 'variation_id': 990801 + i, 'image_id': 990800, 'image': _image(alt),
                       'dimensions': {'length': '', 'width': '', 'height': ''}, 'dimensions_html': 'N/A',
-                      'weight': '', 'weight_html': 'N/A', 'variation_gallery_images': [],
+                      'weight': '', 'weight_html': 'N/A',
+                      'variation_gallery_images': [_gallery_item(PHOTO, 900, 900, 990800, alt),
+                                                   _gallery_item(MAIN_PHOTO, 572, 440, 990799, 'Black Nitrile Gloves')],
                       'variation_description': '<p>5.0 Mil Black Nitrile Gloves-10/%d/case-%s</p>\n' % (per_box, code)})
             v['specifications'] = [
                 {'feature': 'Material', 'details': 'Nitrile'}, {'feature': 'Color', 'details': 'Black'},
