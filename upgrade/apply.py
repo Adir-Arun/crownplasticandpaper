@@ -24,6 +24,7 @@ import industries  # noqa: E402
 import seo2  # noqa: E402
 import location_data  # noqa: E402
 import new_products  # noqa: E402
+import black_nitrile_5mil  # noqa: E402
 GUIDES = []
 LOCATION_URLS = []
 GUIDE_URLS = []
@@ -177,6 +178,9 @@ FIX_TITLES = {
     '/product/blue-nitrile-gloves/': ('Blue Nitrile Gloves Bulk, Powder-Free | Crown Plastic & Paper',
                                       'Blue nitrile gloves, powder-free and latex-free for food handling, S to XL, 1,000 per case '
                                       '(10 boxes of 100). Wholesale case pricing and Net 30 terms.'),
+    '/product/black-nitrile-gloves/': ('Black Nitrile Gloves 3.5g & 5 Mil, S–XXL | Crown Plastic & Paper',
+                                       'Black nitrile gloves wholesale in 3.5g and heavy-duty 5 mil: powder-free, latex-free, '
+                                       'S to XXL, 10 boxes per case. Case and pallet pricing, Net 30, ships from Houston.'),
     '/product/vinyl-gloves/': ('Vinyl Gloves Bulk, Clear & Powder-Free | Crown Plastic & Paper',
                                'Clear vinyl gloves in bulk: powder-free, latex-free and food safe, 1,000 per case (10 boxes of '
                                '100). Wholesale case pricing and Net 30 terms.'),
@@ -494,6 +498,27 @@ SPEC_OVERRIDES = [
     ('single-fold-napkins', {'napkin-type': 'Multifold'}, {'ti-x-hi': '8 x 6', 'cases-pallets': '48'}, None),
     ('single-multi-and-c-fold-napkins', {'napkin-type': 'Multifold'}, {'ti-x-hi': '8 x 6', 'cases-pallets': '48'}, None),
 ]
+# Spec sheets for options WordPress doesn't have (added on the page by the upgrade layer).
+SPEC_ADDITIONS = {
+    # 5.0 mil black nitrile (2026-12-08, black_nitrile_5mil.py): pallet figures not confirmed yet ("Ask us")
+    'black-nitrile-gloves': [
+        {'match': {'color': 'Black', 'size': _size, 'weight': '5.0 mil', 'pack-configuration': _pack,
+                   'ti-x-hi': 'Ask us', 'cases-pallets': 'Ask us'},
+         'file': '5-0-mil-black-nitrile-gloves-%s-case-%s-spec-sheet.pdf' % (_pk, _code),
+         'label': 'Black · 5.0 mil · %s' % _size}
+        for _size, _code, _pk, _pack in [
+            ('Small', 's', '10-100', '10/100 (100 gloves per box, 10 boxes per case)'),
+            ('Medium', 'm', '10-100', '10/100 (100 gloves per box, 10 boxes per case)'),
+            ('Large', 'l', '10-100', '10/100 (100 gloves per box, 10 boxes per case)'),
+            ('Extra Large', 'xl', '10-100', '10/100 (100 gloves per box, 10 boxes per case)'),
+            ('XX-Large', 'xxl', '10-90', '10/90 (90 gloves per box, 10 boxes per case)')]],
+}
+for _e in SPEC_MAP.get('black-nitrile-gloves', []):   # say which thickness the 3.5g sheets are for
+    if _e.get('match', {}).get('weight') == '3.5g' and '3.5g' not in _e.get('label', ''):
+        _e['label'] = _e['label'].replace('Black · ', 'Black · 3.5g · ')
+for _slug, _adds in SPEC_ADDITIONS.items():
+    _have = {_e['file'] for _e in SPEC_MAP.get(_slug, [])}
+    SPEC_MAP.setdefault(_slug, []).extend(_a for _a in _adds if _a['file'] not in _have)
 for _slug, _when, _set, _file in SPEC_OVERRIDES:
     for _e in SPEC_MAP.get(_slug, []):
         if _when and any(_e.get('match', {}).get(k) != v for k, v in _when.items()):
@@ -785,6 +810,11 @@ def kings_food_film_page(s):
 
 
 def fix_spec_text():
+    p = os.path.join(SITE, black_nitrile_5mil.URL.strip('/'), 'index.html')
+    if os.path.exists(p):
+        s = open(p, encoding='utf-8', errors='ignore').read()
+        open(p, 'w', encoding='utf-8').write(black_nitrile_5mil.page(s))
+        print('black nitrile: 5 mil options added')
     p = os.path.join(SITE, 'product', 'food-film', 'index.html')
     if os.path.exists(p):
         s = open(p, encoding='utf-8', errors='ignore').read()

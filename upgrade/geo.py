@@ -113,7 +113,7 @@ def _num(v):
     m = re.match(r'^(\d+(?:\.\d+)?)', v)
     if m:
         return float(m.group(1))
-    words = {'small': 1001, 'medium': 1002, 'large': 1003, 'extra large': 1004}
+    words = {'small': 1001, 'medium': 1002, 'large': 1003, 'extra large': 1004, 'xx-large': 1005}
     return words.get(v, 2000)
 
 

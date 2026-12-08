@@ -474,12 +474,13 @@
   /* ---------- product spec sheets: the PDF for the size/option the buyer picks ---------- */
   function initSpecSheets() {
     // natural order: 1/4 lb, 1/2 lb, 1 lb ... 8oz, 12oz, 16oz ... S, M, L, XL
-    var SIZE_WORD = { 'small': 1, 'medium': 2, 'large': 3, 'extra large': 4 };
+    // longest words first, so "XX-Large" and "Extra Large" are not read as "Large"
+    var SIZE_WORD = [['xx-large', 5], ['extra large', 4], ['small', 1], ['medium', 2], ['large', 3]];
     var sizeKey = function (label) {
       var l = String(label || '').toLowerCase();
       var frac = /^(\d+)\/(\d+)/.exec(l); if (frac) return +frac[1] / +frac[2];
       var n = /^(\d+(?:\.\d+)?)/.exec(l); if (n) return +n[1];
-      for (var w in SIZE_WORD) if (l.indexOf(w) >= 0 && !(w === 'large' && l.indexOf('extra large') >= 0)) return 1000 + SIZE_WORD[w];
+      for (var i = 0; i < SIZE_WORD.length; i++) if (l.indexOf(SIZE_WORD[i][0]) >= 0) return 1000 + SIZE_WORD[i][1];
       return 2000;
     };
     var specs = window.CPP_SPECS.slice().sort(function (a, b) {
