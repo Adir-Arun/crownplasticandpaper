@@ -42,10 +42,21 @@ INDUSTRIES = [
                 ('Can I pick up instead of paying freight?', 'Yes, at our Houston warehouse at 7350 Langfield Rd.')],
     },
     {
-        'slug': 'catering', 'name': 'Caterers', 'h1': 'Wholesale Catering Supplies',
-        'lead': ('Caterers run on steam table pans, lids, round foil pans, large deli containers, cutlery kits and dinner napkins. '
-                 'Crown Plastic & Paper stocks full- and half-size foil pans with fitted lids, 64oz deli containers, PFAS-free bagasse plates and '
-                 'containers, and the paper goods that go with them, shipped from Houston in %s.' % F['ship']),
+        # Dec 13 2026: AR owns 'wholesale catering supplies'; this page targets catering packaging by menu item
+        'slug': 'catering', 'name': 'Caterers', 'h1': 'Catering packaging: pans, lids, containers and napkins',
+        'title': 'Catering Packaging Supplies | Crown Plastic & Paper',
+        'desc': 'Steam table pans, lids, round foil pans, large deli containers, cutlery kits and dinner napkins for caterers, from Crown Plastic & Paper in Houston. Net 30.',
+        'lead': ('Catering packaging follows the menu: hot entrées travel in foil steam table pans under fitted lids, sides and sauces in round foil pans and large deli containers, '
+                 'plated meals in bagasse plates and hinged containers, and every order goes out with cutlery kits and dinner napkins. '
+                 'All of it ships from our Houston warehouse in %s.' % F['ship']),
+        'extra': ('Packaging by menu item',
+                  '<ul class="cpp-guide-list"><li><b>Hot entrées and proteins:</b> full or half size deep foil pans with fitted foil lids; two half pans fill one full-size slot.</li>'
+                  '<li><b>Sides, rice and beans:</b> half pans or 7" and 9" round foil pans with lids.</li>'
+                  '<li><b>Salads and cold sides:</b> 32oz and 64oz deli containers.</li>'
+                  '<li><b>Boxed and plated meals:</b> bagasse round plates and hinged containers.</li>'
+                  '<li><b>Every order:</b> 6-piece cutlery kits and 2-ply dinner napkins.</li></ul>'
+                  '<p>Foil pans go in the oven, grill and smoker but never the microwave: see <a href="/guides/foil-pans-oven-grill-air-fryer/">can foil pans go in the oven, grill or air fryer</a>. '
+                  'Buying for a season of events? Read <a href="/the-ultimate-guide-to-disposable-tableware-for-catering-companies/">buying catering disposables in bulk</a>.</p>'),
         'need': [('Hot holding', 'Full-size deep pans (50 per case) and half-size deep pans (100 per case) with fitted foil lids; two half pans fill one full-size slot.'),
                  ('Plating and serving', 'Bagasse round plates and hinged containers, 6-piece cutlery kits and 2-ply dinner napkins.'),
                  ('Prep and storage', 'Food film in 12", 18" and 24" widths, foil rolls and 64oz deli containers for bulk prep.')],
@@ -113,6 +124,8 @@ def page(ind, products, origin):
     crumb_html, crumb_ld = crumbs([('Home', '/'), ('Who we supply', '/industries/'), (ind['name'], None)], origin)
     facts = [('Ships in', F['ship']), ('Mixed', 'pallets welcome'), ('Net 30', 'after credit approval'), ('Since', F['since'])]
     out = [hero(crumb_html, ind['h1'], ind['lead'], facts), '<div class="cpp-loc" data-cpp-upgrade><div class="cpp-wrap">']
+    if ind.get('extra'):
+        out.append('<section class="cpp-loc-sec"><h2>%s</h2>%s</section>' % (E(ind['extra'][0]), ind['extra'][1]))
     out.append('<section class="cpp-loc-sec"><h2>What %s need from a supplier</h2><dl class="cpp-facts cpp-facts--1">%s</dl></section>' % (
         E(ind['name'].lower()), ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (E(a), E(b)) for a, b in ind['need'])))
     cards = []
@@ -138,8 +151,8 @@ def page(ind, products, origin):
            'url': origin + url, 'provider': {'@id': origin + '/#org'}, 'audience': {'@type': 'BusinessAudience', 'audienceType': ind['name']},
            'areaServed': {'@type': 'Country', 'name': 'United States'}}
     out += [crumb_ld, ld(svc)]
-    title = '%s | Crown Plastic & Paper' % ind['h1']
-    desc = ind['lead'][:155].rsplit(' ', 1)[0].rstrip(',:') + '.'
+    title = ind.get('title') or '%s | Crown Plastic & Paper' % ind['h1']
+    desc = ind.get('desc') or ind['lead'][:155].rsplit(' ', 1)[0].rstrip(',:') + '.'
     return url, title, desc, ''.join(out)
 
 
