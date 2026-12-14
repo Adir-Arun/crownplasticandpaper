@@ -1729,6 +1729,12 @@ def main():
         sitemap.append((catalog_page.URL, catalog_page.UPDATED))
         print('catalog: /catalog/ flipbook (%d pages)' % len(catalog_page.load(ASSETS)))
 
+    # Dec 13 2026 Search Console plan: canonicals to AR, rewrites, owner-page content (see upgrade/dec13.py)
+    if POLISH:
+        import dec13
+        dec13_changed = set(dec13.run(SITE, sitemap, set_title, set_robots)) | set(dec13.REGENERATED)
+        sitemap[:] = [(u, '2026-12-13' if u in dec13_changed else m) for u, m in sitemap]
+
     # sitemap.xml and robots.txt (WordPress's were not part of the copy)
     # Pages with no date of their own (category and list pages) take the newest date of the
     # products or articles they link to.

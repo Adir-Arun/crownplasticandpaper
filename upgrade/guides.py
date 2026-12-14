@@ -127,31 +127,39 @@ def g_portion(spec, products):
 def g_deli(spec, products):
     d = sorted(entries(spec, 'deli-containers'), key=lambda a: _num(a['size']))
     cups = lambda a: ('%g' % (_num(a['size']) / 8)) + (' cup' if _num(a['size']) == 8 else ' cups')  # 8 US fl oz = 1 cup
-    rows = [[E(a['size']), cups(a), E(a['pack-size']), _tihi(a), _pal(a)] for a in d]
+    ml = lambda a: '{:,}'.format(round(_num(a['size']) * 29.5735))   # US fl oz to ml
+    rows = [[E(a['size']), cups(a), ml(a), E(a['pack-size']), _tihi(a), _pal(a)] for a in d]
     answer = ('Heavy duty deli containers come in %s. The 8oz through 32oz sizes pack 240 per case and the 64oz packs 120 per case. '
               'Use 8oz to 12oz for sides and sauces, 16oz for soups and salads, 24oz to 32oz for entrées and family sides, and 64oz for catering and bulk prep. '
               'Deli cups, deli containers and soup containers are the same item; the size is the fill volume in fluid ounces.'
               % ', '.join(a['size'] for a in d))
+    cups_line = ''.join('<li><b>%s:</b> %s</li>' % (E(a['size']), cups(a)) for a in d)
     sec = ('<section class="cpp-loc-sec"><h2>Deli container sizes</h2>%s</section>'
+           '<section class="cpp-loc-sec"><h2>Deli cup sizes</h2><p>Deli cups and deli containers are the same item, sized by fill volume in fluid ounces: %s. '
+           'The 16oz pint and the 32oz quart are the sizes most kitchens stock.</p></section>'
+           '<section class="cpp-loc-sec"><h2>How many cups in a deli container?</h2><p>Divide the ounces by 8 (one US cup is 8 fl oz):</p><ul class="cpp-guide-list">%s</ul>'
+           '<p>To order, see the deli container product page.</p></section>'
            '<section class="cpp-loc-sec"><h2>Choosing a size</h2><ul class="cpp-guide-list">'
            '<li><b>8oz:</b> sides, dips, dressings and small salads.</li>'
            '<li><b>12oz:</b> rice, beans, small soups and fruit.</li>'
            '<li><b>16oz (one pint):</b> the standard soup and salad cup.</li>'
            '<li><b>24oz to 32oz (one quart):</b> entrées, large soups, family sides and kitchen prep.</li>'
            '<li><b>64oz:</b> catering portions and bulk storage in the walk-in.</li></ul></section>') % (
-        table('Heavy duty deli containers: case pack and pallet configuration', ['Size', 'Cups (US)', 'Case pack', 'Ti × Hi', 'Cases / pallet'], rows,
-              'Cups are US cups (8 fl oz). Ti × Hi is cases per layer × layers per pallet. Where a spec sheet&rsquo;s layers and total disagree we show the total only.'))
+        table('Heavy duty deli containers: case pack and pallet configuration', ['Size', 'Cups (US)', 'ml (approx.)', 'Case pack', 'Ti × Hi', 'Cases / pallet'], rows,
+              'Cups are US cups (8 fl oz); ml are rounded. Ti × Hi is cases per layer × layers per pallet. Where a spec sheet&rsquo;s layers and total disagree we show the total only.'),
+        E(', '.join(a['size'] for a in d)), cups_line)
     faq = [('What are the standard deli cup sizes?', 'Deli cups (deli containers) come in standard sizes of %s. The 16oz pint and 32oz quart are the most common; 8oz and 12oz are for sides and sauces, and 64oz is for catering and bulk prep.' % ', '.join(a['size'] for a in d)),
            ('How many cups are in a deli container?', 'An 8oz deli container holds 1 cup, 12oz holds 1.5 cups, 16oz (a pint) holds 2 cups, 24oz holds 3 cups, 32oz (a quart) holds 4 cups and 64oz holds 8 cups. These are US cups of 8 fl oz, filled to the brim.'),
            ('How many ounces is a pint deli container?', 'A pint deli container holds 16oz. A quart holds 32oz.'),
            ('How many deli containers are in a case?', '240 per case for 8oz, 12oz, 16oz, 24oz and 32oz, and 120 per case for 64oz.'),
            ('What size deli container is best for soup?', '16oz for a single serving and 32oz for a quart or a family portion.'),
            ('Can I order several deli container sizes on one pallet?', 'Yes. Mixed pallets are welcome, so you can combine sizes by the case.')]
-    return ('Deli Container Sizes Chart: Oz & Cups | Crown Plastic & Paper',
-            'Deli container sizes from 8oz (1 cup) to 64oz (8 cups), 240 per case for 8–32oz, and which size fits soups and sides. Get wholesale pricing and Net 30.',
-            'Deli Container Sizes Chart (Ounces and Cups)', answer,
+    # Dec 13 2026: the deli container product page canonicalizes to AR, so this guide names it in plain text instead of linking it
+    return ('Deli Container Sizes Chart (8-64 oz): Cups, ml & Uses',
+            'Deli container and deli cup sizes from 8 oz (1 cup) to 64 oz (8 cups), with ml and the best use for each size. Printable chart, wholesale case counts.',
+            'Deli container sizes chart: 8 oz to 64 oz in cups and ml', answer,
             [('8oz–64oz', '6 sizes'), ('240', 'per case, 8–32oz'), ('120', 'per case, 64oz'), ('16oz', 'one pint')],
-            sec, faq, ['deli-containers', 'portion-cups', 'black-containers', 'round-black-containers'])
+            sec, faq, ['portion-cups', 'black-containers', 'round-black-containers'])
 
 
 def g_takeout(spec, products):
@@ -171,25 +179,27 @@ def g_takeout(spec, products):
               % (', '.join(a['size'] for a in rect if a.get('shape') != 'Square'), ', '.join(a['size'] for a in rnd)))
     sec = ('<section class="cpp-loc-sec"><h2>Black-base containers (rectangular, square and round)</h2>%s</section>'
            '<section class="cpp-loc-sec"><h2>Hinged containers (clamshells)</h2>%s</section>'
-           '<section class="cpp-loc-sec"><h2>Matching container to menu</h2><ul class="cpp-guide-list">'
-           '<li><b>16oz to 24oz rectangular:</b> single entrées, rice bowls and lunch specials.</li>'
-           '<li><b>28oz to 38oz rectangular:</b> full plates with sides, pasta and stir-fry.</li>'
-           '<li><b>48oz to 58oz:</b> family meals and catering trays.</li>'
-           '<li><b>Round 16oz to 48oz:</b> soups, noodles, salads and poke.</li>'
-           '<li><b>6"×6" hinged:</b> sandwiches, burgers and desserts. <b>9"×6":</b> sandwiches with sides. '
-           '<b>8"×8" and 9"×9":</b> full meals; choose 3-compartment to keep sides apart.</li>'
-           '<li><b>Bagasse:</b> the compostable, PFAS-free choice where foam or plastic is restricted.</li></ul></section>') % (
+           '<section class="cpp-loc-sec"><h2>Restaurant container sizes by menu item</h2>%s</section>') % (
         table('Black-base takeout containers (sold as sets: base and lid)', ['Size', 'Shape', 'Case pack', 'Cases / pallet'], r1),
         table('Hinged containers', ['Size', 'Compartments', 'Material', 'Case pack', 'Cases / pallet'], r2,
-              'Clear PET hinged containers are listed in our 2026 catalog; pallet counts come with your quote.'))
+              'Clear PET hinged containers are listed in our 2026 catalog; pallet counts come with your quote.'),
+        table('Restaurant container sizes by menu item', ['Menu item', 'Container', 'Size'], [
+            ['Single entrée, rice bowl, lunch special', 'Black-base rectangular', '16oz to 24oz'],
+            ['Full plate with sides, pasta, stir-fry', 'Black-base rectangular', '28oz to 38oz'],
+            ['Family meal, catering tray', 'Black-base rectangular or square', '48oz to 58oz'],
+            ['Soup, noodles, salad, poke', 'Black-base round', '16oz to 48oz'],
+            ['Sandwich, burger, dessert', 'Hinged', '6"×6"'],
+            ['Sandwich with a side', 'Hinged', '9"×6"'],
+            ['Full meal with separated sides', 'Hinged, 3-compartment', '8"×8" or 9"×9"'],
+            ['Where foam or plastic is restricted', 'Bagasse hinged (compostable, PFAS-free)', '6"×6" to 9"×9"']]))
     faq = [('What size takeout container do I need for a full meal?', 'For an entrée with sides, a 28oz to 38oz rectangular black container or an 8"×8" or 9"×9" hinged container (3-compartment keeps sides separate).'),
            ('How many takeout containers are in a case?', 'Black-base rectangular, square and round containers pack 150 sets per case. Black hinged containers pack 150 per case, except 6"×6" at 300. Clear PET hinged: 200 to 400. Bagasse hinged: 200 to 500 depending on size.'),
            ('Are your bagasse containers PFAS-free?', 'Yes. Our bagasse (sugarcane fiber) hinged containers are PFAS-free.'),
            ('Do black containers come with lids?', 'Yes. Our black-base rectangular, square and round containers are sold as sets (base and lid), 150 sets per case.'),
            ('Can I mix container sizes on one order?', 'Yes. Order any mix by the case; mixed pallets are welcome.')]
-    return ('Takeout Container Sizes Chart (16–58oz) | Crown Plastic & Paper',
-            'Takeout container sizes: black 16–58oz, round 16–48oz, hinged 6"–9" and bagasse, with case packs and the right size per menu item. Wholesale, Net 30.',
-            'Takeout Container Sizes Chart', answer,
+    return ('Takeout Container Sizes Chart: Plastic, Hinged & Black',
+            'Takeout container sizes: black 16-58 oz, round 16-48 oz, hinged 6"-9" and bagasse, with case packs and the right size per menu item.',
+            'Takeout container sizes chart', answer,
             [('16oz–58oz', 'black-base'), ('6"–9"', 'hinged'), ('PFAS-free', 'bagasse option'), ('150', 'per case, most sizes')],
             sec, faq, ['black-containers', 'round-black-containers', 'black-hinged-containers', 'bagasse-hinged-containers'])
 
@@ -260,9 +270,9 @@ def g_gloves(spec, products):
         sizes = sorted({a['size'] for a in es}, key=lambda s: order.index(s) if s in order else 9)
         rows.append([link(products, slug, name), E(es[0].get('weight', '')), E(', '.join(s.replace('Extra Large', 'XL') for s in sizes)),
                      '10/100 (1,000 gloves)', _pal(es[0])])
-    cmp_rows = [['Nitrile', 'Latex-free; strongest puncture and chemical resistance; snug fit', 'Raw meat and seafood, prep, cleaning, all-day kitchen use'],
-                ['Vinyl', 'Lowest cost; looser fit; latex-free', 'Short tasks: sandwich line, serving, quick changes'],
-                ['Latex', 'Very elastic, close fit; natural rubber latex can cause allergies', 'Non-food tasks where latex is allowed']]
+    cmp_rows = [['Nitrile', 'Yes', 'None (latex-free)', 'Highest: resists punctures, oils and many chemicals', 'Raw meat and seafood, prep, cleaning, all-day kitchen use'],
+                ['Vinyl', 'Yes', 'None (latex-free)', 'Lower: looser fit, tears sooner', 'Short tasks: sandwich line, serving, quick changes'],
+                ['Latex', 'Check your local health code', 'Natural rubber latex can cause allergies', 'High: very elastic, close fit', 'Non-food tasks where latex is allowed']]
     answer = ('Nitrile gloves are the best all-round food service glove: latex-free, more puncture-resistant than vinyl and fitted for long shifts. '
               'Vinyl is the low-cost choice for short tasks with frequent changes. Latex fits closely but carries an allergy risk, and some states restrict latex in food service. '
               'Our standard gloves are 3.5g and pack 10 boxes of 100 per case (1,000 gloves).')
@@ -270,7 +280,7 @@ def g_gloves(spec, products):
            '<section class="cpp-loc-sec"><h2>Gloves we stock</h2>%s</section>'
            '<section class="cpp-loc-sec"><h2>Glove sizing tips</h2><p>Measure around the palm just below the knuckles: under 7.5" is usually Small, 7.5"–8.5" Medium, 8.5"–9.5" Large and over 9.5" XL. '
            'A glove that is too loose snags and slows prep; too tight tears early. Most kitchens stock Medium and Large in the highest volume.</p></section>') % (
-        table('Glove materials compared', ['Material', 'What it is like', 'Best for'], cmp_rows),
+        table('Glove materials compared', ['Material', 'Food-safe', 'Allergy risk', 'Durability', 'Best task'], cmp_rows),
         table('Disposable gloves in stock', ['Glove', 'Weight', 'Sizes', 'Case pack', 'Cases / pallet'], rows,
               'Food handling rules vary by state and county; check your local health code, especially for latex.'))
     faq = [('Which disposable gloves are best for food service?', 'Nitrile is the most versatile: latex-free, puncture-resistant and comfortable for long shifts. Vinyl works for short, low-risk tasks where gloves change often.'),
@@ -278,9 +288,9 @@ def g_gloves(spec, products):
            ('How many gloves are in a case?', '1,000: ten boxes of 100 gloves.'),
            ('What does 3.5g mean on gloves?', 'It is the weight of one glove in grams, a common measure of thickness. 3.5g is a standard everyday weight for food service.'),
            ('Why choose black nitrile gloves?', 'Black gloves hide stains and look clean on an open line; they are popular in barbecue and open-kitchen restaurants.')]
-    return ('Disposable Gloves Guide: Nitrile vs Vinyl vs Latex for Food Service | Crown Plastic & Paper',
-            'Nitrile vs vinyl vs latex gloves for food service: which to use for which task, sizes, 3.5g weight and 1,000 gloves per case. Blue and black nitrile, clear and black vinyl, latex.',
-            'Disposable Gloves: Nitrile vs Vinyl vs Latex', answer,
+    return ('Nitrile vs Vinyl vs Latex Gloves for Food Service',
+            'Nitrile vs vinyl vs latex gloves for food service: which to use for which task, sizes, 3.5g weight and 1,000 gloves per case.',
+            'Nitrile vs vinyl vs latex gloves for food service', answer,
             [('Nitrile', 'best all-round'), ('3.5g', 'standard weight'), ('S–XL', 'sizes'), ('1,000', 'gloves per case')],
             sec, faq, ['blue-nitrile-gloves', 'black-nitrile-gloves', 'vinyl-gloves', 'synmax-vinyl-black-gloves', 'latex-gloves'])
 
