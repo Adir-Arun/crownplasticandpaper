@@ -22,6 +22,8 @@ import catalog_page  # noqa: E402
 import guides  # noqa: E402
 import industries  # noqa: E402
 import seo2  # noqa: E402
+import materials
+import samples_page
 import location_data  # noqa: E402
 import new_products  # noqa: E402
 import black_nitrile_5mil  # noqa: E402
@@ -427,6 +429,7 @@ def cat_header(slug, count, spec=None):
             '<p class="cpp-cat-meta">%d products</p>' + geo.FACT_STRIP +
             '<div class="cpp-cat-actions"><a class="cpp-hbtn cpp-hbtn--main" href="/get-your-quote/">Request a Quote'
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>'
+            '<a class="cpp-hbtn cpp-hbtn--line" href="/get-your-quote/" data-price-sheet>Get the Price Sheet</a>'
             '<a class="cpp-cat-tel" href="tel:+18449000084">or call (844) 900-0084</a></div>'
             '</div>%s</div></section>') % (' cpp-cat-hero--photo' if photo else '', html.escape(name),
                                           html.escape(name if spec else 'Wholesale ' + name), html.escape(line), count, img)
@@ -436,7 +439,7 @@ def combo_header_spec(url):
     """Header text for the all-products page and multi-category filter pages, so the header
     changes in place (instead of disappearing) when a buyer adds or removes a category."""
     if url == '/products/':
-        return ('All Products', 'Food service packaging, paper, foil, gloves and janitorial supplies. Pick categories below to narrow the list.', None, None)
+        return ('All Products', 'Food service packaging, paper, foil, gloves and janitorial supplies. Filter by material or category to narrow the list.', None, None)
     m = re.match(r'^/products/product_cat-([a-z-]+-or-[a-z-]+)/$', url)
     if not m:
         return None
@@ -1521,12 +1524,28 @@ def upgrade_html(path, snippets, search_items, sitemap):
             s = s.replace('</head>', '<link rel="preload" as="image" href="/wp-content/uploads/2026/10/crown-warehouse-aisle-1600.webp" '
                           'imagesrcset="/wp-content/uploads/2026/10/crown-warehouse-aisle-800.webp 800w, /wp-content/uploads/2026/10/crown-warehouse-aisle-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">\n</head>', 1)
 
+        # --- free samples + price sheet links, shop by material (Dec 2026)
+        s = materials.apply(s, url)
+        s = re.sub(r'<li class="menu-item[^"]*menu-item-food-film">\s*<a href="[^"]*"([^>]*)>Food Film</a>\s*</li>',
+                   lambda m: m.group(0) + '<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-samples"><a href="%s"%s>Free Samples</a></li>'
+                   % (samples_page.URL, m.group(1)), s)
+        if url.startswith('/product/'):
+            i = s.find('id="product-detail-quote"')
+            j = s.find('</a>', i) + 4 if i > 0 else 0
+            if j > 4:
+                t_ = re.search(r'<h1[^>]*product_title[^>]*>(.*?)</h1>', s, re.S)
+                q_ = '?product=' + urllib.parse.quote(html.unescape(strip_tags(t_.group(1))).strip()) if t_ else ''
+                s = (s[:j] + '<p class="cpp-pdp-links"><a href="%s%s">Request Free Samples</a><a href="/get-your-quote/" data-price-sheet>Get the Full Price Sheet</a></p>'
+                     % (samples_page.URL, html.escape(q_)) + s[j:])
+
     # --- injected layer ---------------------------------------------------------
     head = ('<link rel="stylesheet" href="/upgrade/upgrade.css" %s>' % MARK)
     if POLISH:
-        head += '<link rel="stylesheet" href="/upgrade/polish.css">'
+        head += '<link rel="stylesheet" href="/upgrade/polish.css"><link rel="stylesheet" href="/upgrade/price-sheet.css">'
     s = s.replace('</head>', head + '</head>', 1)
     tail = snippets['bar'] + spec_script(url) + '<script src="/upgrade/upgrade.js" defer></script>'
+    if POLISH:
+        tail += '<script src="/upgrade/price-sheet.js" defer></script>'
     s = s.replace('</body>', tail + '</body>', 1)
     s = re.sub(r'href="(?:\.\./)*/?login/"', 'href="/contact-us/"', s)  # hidden old Login button: no such page
     s = s.replace('href="./#"', 'href="#"')  # leftover placeholder buttons: not a link to this page
@@ -1600,7 +1619,7 @@ def main():
     }
     out = os.path.join(SITE, 'upgrade')
     os.makedirs(out, exist_ok=True)
-    for name in ('upgrade.css', 'upgrade.js', 'polish.css'):
+    for name in ('upgrade.css', 'upgrade.js', 'polish.css', 'price-sheet.css', 'price-sheet.js'):
         src = open(os.path.join(ASSETS, name), encoding='utf-8').read()
         open(os.path.join(out, name), 'w', encoding='utf-8').write(recolor(src))
 
@@ -1712,6 +1731,15 @@ def main():
             linked += 1
         print('guides + industries: %d pages, %d product pages linked to a size chart' % (len(made), linked))
 
+    # --- /request-samples/: free samples for businesses --------------------------------------------
+    if POLISH and os.path.exists(shell_path):
+        d = os.path.join(SITE, samples_page.URL.strip('/'))
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, 'index.html'), 'w', encoding='utf-8') as f:
+            f.write(render_location(shell, samples_page.URL, samples_page.TITLE, samples_page.DESC,
+                                    samples_page.body([i['n'] for i in uniq if i['k'] == 'Product'], ORIGIN)))
+        sitemap.append((samples_page.URL, samples_page.UPDATED))
+
     # --- /catalog/: the product catalog as a flipbook on our own domain --------------------------
     cat_src = os.path.join(ASSETS, 'catalog')
     if POLISH and os.path.exists(shell_path) and os.path.isdir(cat_src):
@@ -1782,6 +1810,7 @@ def main():
                  '- [Products](%(o)s/products/): full catalog by category\n'
                  '- [Service areas](%(o)s/locations/): cities and transit times\n'
                  '- [Houston](%(o)s/locations/texas/houston/)\n'
+                 '- [Free samples for businesses](%(o)s/request-samples/)\n'
                  '- [About](%(o)s/about-us/)\n'
                  '- [Contact / quote](%(o)s/contact-us/)\n') % {'o': ORIGIN}
         if full:

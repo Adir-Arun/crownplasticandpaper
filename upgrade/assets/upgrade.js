@@ -142,8 +142,9 @@
   }
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (!form.matches || !form.matches('form.elementor-form, form.cpp-quote-form, form.cpp-qq')) return;
-    var isQuote = form.classList.contains('cpp-quote-form');
+    if (!form.matches || !form.matches('form.elementor-form, form.cpp-quote-form, form.cpp-qq, form.ps-form')) return;
+    var isSamples = form.classList.contains('cpp-samples'), isSheet = form.classList.contains('ps-form');
+    var isQuote = form.classList.contains('cpp-quote-form') && !isSamples;
     var isQuick = form.classList.contains('cpp-qq');
     e.preventDefault(); e.stopImmediatePropagation();
     if (form.dataset.cppSending) return;
@@ -172,8 +173,9 @@
     });
     var name = (form.getAttribute('name') || '').toLowerCase();
     var isNewsletter = lines.length <= 1 && !!email;
-    var subject = isQuick ? 'Quick quote request' : isQuote ? 'Quote request' : isNewsletter ? 'Newsletter signup' : (/quote/.test(name + location.pathname) ? 'Quote request' : 'Website inquiry');
-    if (isQuote && data['Company']) subject += ' from ' + data['Company'];
+    var subject = isSheet ? 'Price sheet request' : isSamples ? 'Free sample request' : isQuick ? 'Quick quote request' : isQuote ? 'Quote request' : isNewsletter ? 'Newsletter signup' : (/quote/.test(name + location.pathname) ? 'Quote request' : 'Website inquiry');
+    var from = data['Company'] || data['Business name'];
+    if ((isQuote || isSamples || isSheet) && from) subject += ' from ' + from;
     var page = document.title.split('|')[0].trim();
     data._subject = subject + ' - crownplasticandpaper.com';
     data._template = 'table';
@@ -212,6 +214,9 @@
     function done(res) {
       setBusy(false);
       form.reset();
+      form.dispatchEvent(new CustomEvent('lead:sent'));
+      if (isSheet) { var old = form.querySelector('.cpp-form-note'); if (old) old.remove(); return; }
+      if (isSamples) { note(form, '<strong>Thanks, your sample request was sent.</strong> Our sales team will reply to ' + esc(email) + ' to confirm it.'); return; }
       if (isQuick) { note(form, '<strong>Thanks, your request was sent.</strong> Our sales team will email pricing to ' + email + '.'); return; }
       if (isQuote) { resetQuoteLines(form); note(form, '<strong>Thanks, your quote request was sent.</strong> Our sales team will reply to ' + email + ' with pricing.'); return; }
       note(form, isNewsletter ? 'Thanks for subscribing. We\u2019ll send product and inventory updates to ' + email + '.'
@@ -312,7 +317,7 @@
     select.value = hit.value;
   }
   function initQuote() {
-    var form = document.querySelector('form.cpp-quote-form');
+    var form = document.querySelector('form.cpp-quote-form:not(.cpp-samples)');
     if (!form) return;
     var tpl = form.querySelector('.cpp-line').cloneNode(true);
     var params = new URLSearchParams(location.search);
@@ -697,6 +702,52 @@
   }
 
 
+  /* ---------- product lists: shop by material. Works on top of the category filter: the row stays put
+     while the list below it is swapped, and the choice is kept in the address (?material=plastic). ---------- */
+  function initMaterials() {
+    var row = document.querySelector('.cpp-mat'), wrap = document.querySelector('.woocommerce-products-wrapper');
+    if (!row || !wrap) return;
+    var btns = [].slice.call(row.querySelectorAll('button')), status = row.querySelector('.cpp-mat-note');
+    var known = btns.map(function (b) { return b.dataset.material; });
+    var pick = new URLSearchParams(location.search).get('material');
+    if (known.indexOf(pick) < 0) pick = 'all';
+    function has(card, m) { return m === 'all' || (card.dataset.material || '').split(' ').indexOf(m) >= 0; }
+    function show() {
+      var cards = [].slice.call(wrap.querySelectorAll('.product-card')), n = 0, name = '';
+      cards.forEach(function (c) { var on = has(c, pick); c.hidden = !on; if (on) n++; });
+      wrap.querySelectorAll('.ts-category-product-grid').forEach(function (g) {
+        var on = !!g.querySelector('.product-card:not([hidden])');
+        g.hidden = !on;
+        var t = g.previousElementSibling; if (t && t.classList.contains('ts-category-title')) t.hidden = !on;
+      });
+      btns.forEach(function (b) {
+        var m = b.dataset.material, on = m === pick;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.querySelector('small').textContent = cards.filter(function (c) { return has(c, m); }).length;
+        if (on) name = b.querySelector('span').textContent;
+      });
+      status.textContent = pick === 'all' ? '' : n ? 'Showing ' + n + ' ' + name.toLowerCase() + (n === 1 ? ' product.' : ' products.')
+        : 'No ' + name.toLowerCase() + ' products in this category. Choose All, or clear the category.';
+      var u = new URL(location.href);
+      if ((u.searchParams.get('material') || 'all') === pick) return;
+      if (pick === 'all') u.searchParams.delete('material'); else u.searchParams.set('material', pick);
+      history.replaceState(history.state, '', u);
+    }
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      pick = b.dataset.material === pick ? 'all' : b.dataset.material;
+      show();
+    });
+    if (window.MutationObserver) new MutationObserver(show).observe(wrap, { childList: true });
+    show();
+  }
+
+  /* ---------- free samples page: ?product= fills in the product ---------- */
+  function initSamples() {
+    var f = document.getElementById('cpp-s-products'), p = new URLSearchParams(location.search).get('product');
+    if (f && p && !f.value) f.value = p.slice(0, 120);
+  }
+
   /* ---------- credit application (Fluent Forms): its WordPress endpoint is gone, deliver it ourselves.
      The browser builds a branded PDF (with the tax permit merged in) and our /api/credit-application
      sender emails it with the original permit attached. If that sender is unavailable, the details still
@@ -1052,7 +1103,7 @@
     enhanceAllSearch(); enhanceFields();
     if (started) return;  // WP Rocket re-fires DOMContentLoaded; set these up once
     started = true;
-    [initQuote, initQuoteButton, initSpecPrint, initToTop, initArticle, initProductBar, initStickyBar, initHome, initFilterNav, initFluentForms, initSort, confirmClassicSend].forEach(function (f) { try { f(); } catch (err) { if (window.console) console.warn('cpp', err); } });
+    [initQuote, initQuoteButton, initSpecPrint, initToTop, initArticle, initProductBar, initStickyBar, initHome, initFilterNav, initFluentForms, initSort, initMaterials, initSamples, confirmClassicSend].forEach(function (f) { try { f(); } catch (err) { if (window.console) console.warn('cpp', err); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // Elementor renders some widgets late; pick up search forms that appear afterwards.

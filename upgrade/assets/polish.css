@@ -715,3 +715,51 @@ h1.elementor-heading-title, h2.elementor-heading-title { font-weight: 700 !impor
 .cpp-footlinks a:hover { text-decoration: underline; }
 @media (max-width: 900px) { .cpp-related .cpp-loc-prods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cpp-footlinks .cpp-wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .cpp-related .cpp-loc-prods { grid-template-columns: 1fr; } }
+
+/* ---------- Dec 2026: free samples, price sheet, WhatsApp button, shop by material ---------- */
+.cpp-hero-note { flex-wrap: wrap; gap: 4px 10px; }
+.cpp-hero-note a { color: #fff !important; font-size: 16px; font-weight: 600; text-decoration: underline; text-decoration-color: rgba(255,255,255,.5); text-underline-offset: 4px; padding: 10px 0; }
+.cpp-hero-note a:hover { text-decoration-color: var(--cpp-amber); }
+.cpp-hero-note a + span { margin-left: 12px; }
+.cpp-hero-note--2 { margin-top: 4px !important; }
+.cpp-pre-more { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0 !important; }
+
+/* WhatsApp button, as on arunlimitedsupply.com. Phones have it in the bottom bar already. */
+.cpp-wa-fab { display: none; }
+@media (min-width: 768px) {
+  .cpp-wa-fab { position: fixed; right: 24px; bottom: 24px; z-index: 9981; display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px 0 16px; border-radius: 28px; background: #0B7568; color: #fff !important;
+    font: 700 16px/1 "Satoshi", system-ui, sans-serif; text-decoration: none !important; box-shadow: 0 8px 24px rgba(1, 20, 37, .28); transition: background-color 160ms ease-out, transform 120ms ease-out; }
+  .cpp-wa-fab:active { transform: scale(.98); }
+  .cpp-wa-fab svg { width: 26px; height: 26px; }
+  button.cpp-totop { right: 28px; bottom: 92px; }
+}
+@media (hover: hover) and (pointer: fine) { .cpp-wa-fab:hover { background: #095F55; } }
+@media print { .cpp-wa-fab { display: none !important; } }
+
+.cpp-pdp-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; margin: 8px 0 0 !important; }
+.cpp-pdp-links a { padding: 10px 0; font-size: 16px; font-weight: 600; color: var(--cpp-teal) !important; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+.cpp-try { padding: clamp(48px, 5vw, 72px) 0 0; font-family: "Satoshi", system-ui, sans-serif; }
+.cpp-try-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; align-items: center; padding: clamp(28px, 4vw, 48px); background: var(--cpp-ice); border-radius: var(--cpp-r-card); }
+.cpp-try h2 { margin: 0 0 12px !important; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -.018em; color: var(--cpp-navy); }
+.cpp-try p { margin: 0 0 24px !important; max-width: 44ch; font-size: 17px; line-height: 1.55; color: #475569; }
+.cpp-try-pics { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cpp-try-pics li { margin: 0; aspect-ratio: 3 / 4; display: grid; place-items: center; background: #fff; border-radius: var(--cpp-r-card); }
+.cpp-try-pics img { width: 82%; height: auto; }
+@media (max-width: 900px) { .cpp-try-in { grid-template-columns: 1fr; gap: 24px; } .cpp-try-pics li { aspect-ratio: 1; } .cpp-try-pics { gap: 8px; } }
+
+.cpp-mat { width: 100%; font-family: "Satoshi", system-ui, sans-serif; }
+.cpp-mat h2 { margin: 0 0 12px !important; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--cpp-navy); }
+.cpp-mat-row { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cpp-mat .cpp-mat-b { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 64px; margin: 0; padding: 8px 16px; border: 1px solid #C9CFD8; border-radius: var(--cpp-r-card); background: #fff; color: var(--cpp-navy); box-shadow: none;
+  font: 700 16px/1.2 "Satoshi", system-ui, sans-serif; text-align: left; cursor: pointer; transition: background-color 160ms ease-out, border-color 160ms ease-out; }
+.cpp-mat-b img { flex: none; width: 44px; height: 44px; object-fit: contain; border-radius: 4px; background: #fff; }
+.cpp-mat-b small { margin-left: auto; font-size: 14px; font-weight: 500; color: #566275; font-variant-numeric: tabular-nums; }
+.cpp-mat .cpp-mat-b[aria-pressed="true"] { background: var(--cpp-navy); border-color: var(--cpp-navy); color: #fff; }
+.cpp-mat-b[aria-pressed="true"] small { color: rgba(255,255,255,.78); }
+@media (hover: hover) and (pointer: fine) { .cpp-mat .cpp-mat-b:not([aria-pressed="true"]):hover { border-color: var(--cpp-navy); background: #fff; color: var(--cpp-navy); } }
+.cpp-mat-note { margin: 12px 0 0 !important; font-size: 15px; color: #475569; }
+.cpp-mat-note:empty { display: none; }
+html body .elementor .woocommerce-products-wrapper .ts-category-product-grid[hidden], html body .elementor .woocommerce-products-wrapper .product-card[hidden], html body .elementor .woocommerce-products-wrapper .ts-category-title[hidden] { display: none !important; }
+@media (max-width: 900px) { .cpp-mat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cpp-mat-b[data-material="all"] { grid-column: 1 / -1; min-height: 48px !important; } .cpp-mat .cpp-mat-b { min-height: 56px; padding: 6px 12px 6px 8px; gap: 8px; font-size: 15px; } .cpp-mat-b[data-material="all"] { padding-left: 14px !important; } .cpp-mat-b img { width: 36px; height: 36px; } }
+@media (max-width: 480px) { .cpp-mat .cpp-mat-b { gap: 6px; padding-right: 10px; } .cpp-mat-b img { width: 30px; height: 30px; } }
